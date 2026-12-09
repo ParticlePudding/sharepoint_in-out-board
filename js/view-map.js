@@ -526,6 +526,7 @@ const MapScreen = {
   },
 
   fit() {
+    this.stopInertia();
     this.autoFit = true;
     this.scale = this.fitScale;
     const { width: mapW, height: mapH } = this.getCurrentMapSize();
@@ -552,6 +553,7 @@ const MapScreen = {
   },
 
   zoomAt(newScale, px, py) {
+    this.stopInertia();
     newScale = Math.min(this.maxScale, Math.max(this.minScale, newScale));
     const k = newScale / this.scale;
     this.tx = px - (px - this.tx) * k;
@@ -568,6 +570,7 @@ const MapScreen = {
 
   onWheel(e) {
     e.preventDefault();
+    this.stopInertia();
     const p = this.localPoint(e);
     const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
     this.zoomAt(this.scale * factor, p.x, p.y);
@@ -575,11 +578,13 @@ const MapScreen = {
 
   onDown(e) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    this.stopInertia(); // 慣性で動いている地図は、触ったところで止める
     this.viewport.setPointerCapture(e.pointerId);
     const p = this.localPoint(e);
     this.pointers.set(e.pointerId, p);
 
     if (this.pointers.size === 1) {
+      this.panSamples = [{ t: performance.now(), x: p.x, y: p.y }];
       this.gesture = {
         type: "drag",
         startX: p.x, startY: p.y,
@@ -629,6 +634,7 @@ const MapScreen = {
         this.tx = g.tx0 + dx;
         this.ty = g.ty0 + dy;
         this.applyTransform();
+        this.recordPanSample(p);
       }
     }
   },
@@ -638,6 +644,9 @@ const MapScreen = {
     const g = this.gesture;
     this.pointers.delete(e.pointerId);
     this.viewport.classList.remove("dragging");
+
+    // ドラッグを離した時の勢いで、地図を少し滑らせる（慣性スクロール）
+    if (!canceled && g && g.type === "drag" && g.moved && this.pointers.size === 0) this.startInertia();
 
     if (!canceled && g && g.type === "drag" && !g.moved && this.pointers.size === 0) {
       const card = g.target && g.target.closest && g.target.closest(".seat-card[data-id], .seat-card[data-empty-seat]");
@@ -663,7 +672,66 @@ const MapScreen = {
         moved: true,
         target: null
       };
+      this.panSamples = []; // ピンチ直後の指の動きを勢いに含めない
     }
+  },
+
+  /* ===== 慣性スクロール =====
+   * 離す直前（INERTIA_SAMPLE_MS 以内）の指・マウスの動きから速さを求め、摩擦で減速しながら地図を動かし続ける。
+   * 端に当たった向きはそこで止める。触る・ホイール・拡大縮小・全体表示で止まる。
+   * CONFIG.MAP_INERTIA_ENABLED が false、または OS の「視差効果を減らす（動きを減らす）」設定がオンなら動かさない */
+  panSamples: [],
+  inertiaFrame: null,
+  INERTIA_SAMPLE_MS: 100,
+
+  recordPanSample(p) {
+    const now = performance.now();
+    this.panSamples.push({ t: now, x: p.x, y: p.y });
+    while (this.panSamples.length > 2 && now - this.panSamples[0].t > this.INERTIA_SAMPLE_MS) this.panSamples.shift();
+  },
+
+  inertiaEnabled() {
+    if (CONFIG.MAP_INERTIA_ENABLED === false) return false;
+    return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  },
+
+  startInertia() {
+    const samples = this.panSamples;
+    this.panSamples = [];
+    if (!this.inertiaEnabled() || samples.length < 2) return;
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const dt = last.t - first.t;
+    if (dt <= 0 || performance.now() - last.t > 60) return; // 止めてから離した時は滑らせない
+    let vx = (last.x - first.x) / dt; // px/ms
+    let vy = (last.y - first.y) / dt;
+    const MAX = 4;
+    const speed = Math.hypot(vx, vy);
+    if (speed < 0.2) return;
+    if (speed > MAX) { vx *= MAX / speed; vy *= MAX / speed; }
+
+    let prev = performance.now();
+    const step = now => {
+      const elapsed = Math.min(now - prev, 50);
+      prev = now;
+      const beforeX = this.tx, beforeY = this.ty;
+      this.tx += vx * elapsed;
+      this.ty += vy * elapsed;
+      this.applyTransform();
+      if (this.tx === beforeX) vx = 0; // 端に当たった向きは止める
+      if (this.ty === beforeY) vy = 0;
+      const decay = Math.pow(0.94, elapsed / 16); // 摩擦（1フレームごとに約6%減速）
+      vx *= decay;
+      vy *= decay;
+      if (Math.hypot(vx, vy) < 0.02) { this.inertiaFrame = null; return; }
+      this.inertiaFrame = requestAnimationFrame(step);
+    };
+    this.inertiaFrame = requestAnimationFrame(step);
+  },
+
+  stopInertia() {
+    if (this.inertiaFrame) cancelAnimationFrame(this.inertiaFrame);
+    this.inertiaFrame = null;
   },
 
   queueTapActivation(card) {
