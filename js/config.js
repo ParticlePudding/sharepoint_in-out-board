@@ -63,6 +63,7 @@ const CONFIG = {
   // 開いている画面を閉じて座席表（最後に表示していたフロア）に戻す。0 で無効。
   // それらを開いている間は自動更新と予約の反映が止まるため、放置されたままにならないようにする
   SIGNAGE_IDLE_RESET_MS: 5 * 60 * 1000,
+  VERSION_CHECK_INTERVAL_MS: 5 * 60 * 1000, // 新しい版（index.html の APP_VERSION）が置かれていないかを確かめる間隔
   MAP_INERTIA_ENABLED: true,              // 座席表をドラッグして離した時に、勢いで少し滑らせる（慣性スクロール）。false で無効
   STATS_GROUPS_CACHE_MS: 60 * 1000,        // 人数表グループ設定の再取得間隔
 

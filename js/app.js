@@ -1205,6 +1205,54 @@ const app = {
         if (this.canBackgroundRefresh()) this.refreshAll();
       }, CONFIG.SIGNAGE_FULL_REFRESH_MS);
     }
+
+    // 新しい版が置かれていないかを、ときどき確かめる
+    if (!this.versionTimerId && CONFIG.VERSION_CHECK_INTERVAL_MS > 0) {
+      this.versionTimerId = setInterval(() => this.checkAppVersion(), CONFIG.VERSION_CHECK_INTERVAL_MS);
+    }
+  },
+
+  /* ===== 新しい版のお知らせ =====
+   * index.html をキャッシュを通さずに読み、APP_VERSION がこの画面の版と違えば、
+   *  - 普通の画面: 「新しい版があります［再読み込み］」を出す
+   *  - サイネージ: 何も開いておらず未送信の変更もなければ、自動で再読み込みする
+   * 読めない・版番号が見つからない時は何もしない（次の機会にまた確かめる） */
+  versionTimerId: null,
+  _updateNotified: false,
+
+  async checkAppVersion() {
+    if (typeof APP_VERSION === "undefined" || document.hidden) return;
+    let latest = null;
+    try {
+      const res = await fetch(window.location.pathname, { cache: "no-store", credentials: "same-origin" });
+      if (!res.ok) return;
+      const m = /const\s+APP_VERSION\s*=\s*["']([^"']*)["']/.exec(await res.text());
+      latest = m ? m[1] : null;
+    } catch (e) {
+      return; // 通信できない時は次回
+    }
+    if (!latest || latest === APP_VERSION) return;
+
+    if (this.isSignageMode) {
+      // 再読み込みしても古い版のまま（キャッシュが残っている）だった時に、読み直しを繰り返さない
+      let tried = null;
+      try { tried = sessionStorage.getItem("seatmap.reloadedFor"); } catch (e) { /* 無視 */ }
+      if (tried !== latest && !this.isAnyOverlayOpen() && !SaveQueue.hasUnsent()) {
+        try { sessionStorage.setItem("seatmap.reloadedFor", latest); } catch (e) { /* 無視 */ }
+        window.location.reload();
+        return;
+      }
+    }
+    this.showUpdateBanner();
+  },
+
+  showUpdateBanner() {
+    if (this._updateNotified) return;
+    this._updateNotified = true;
+    const banner = document.getElementById("updateBanner");
+    if (!banner) return;
+    document.getElementById("updateReloadBtn").addEventListener("click", () => window.location.reload());
+    banner.hidden = false;
   }
 };
 

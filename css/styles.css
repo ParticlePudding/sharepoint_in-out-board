@@ -2014,13 +2014,33 @@ button:disabled { opacity: 0.5; cursor: default; }
 .side-list-table tr.selected td:first-child::before { content: "✓ "; color: #b45309; font-weight: bold; }
 .side-mini-card.selected { outline: 3px solid #fb8c00; outline-offset: 1px; }
 
+/* 新しい版があることのお知らせ（画面上部の中央） */
+.update-banner {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 10px;
+  background: #1e3a8a;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+.update-banner[hidden] { display: none; }
+.update-banner button { min-height: 36px; }
+
 /* ===================== 印刷（リスト・人数表を紙に出す） =====================
  * 画面の枠（スクロール領域）に収まった分だけでなく、全員分を A4 横に出す。操作用のボタン類は印刷しない */
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   body { display: block !important; }
-  .sidebar, .toast, .sync-indicator, .stale-banner, .mock-badge, .modal-overlay,
+  .sidebar, .toast, .sync-indicator, .stale-banner, .update-banner, .mock-badge, .modal-overlay,
   .list-toolbar, .list-card-sort-bar, .status-filter-panel, .col-resizer,
   #mapHeaderActions, #floorSwitch, .zoom-controls, .map-side-list,
   .header-right, .bulk-action-bar, button.th-sort-btn .sort-indicator, .sort-indicator { display: none !important; }

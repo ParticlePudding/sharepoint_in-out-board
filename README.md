@@ -52,7 +52,8 @@ python -m http.server 8765 --bind 127.0.0.1
 
 1. SharePoint にリスト **社員名簿** と **AppSettings** を作ります（列の一覧は[管理者ガイド](docs/管理者ガイド.md)の2章）。
 2. `index.html` と `css/` `js/` `img/` `THIRD_PARTY_NOTICES.txt` を、サイトのアセット（`SiteAssets`）のフォルダに**フォルダ構成のまま**置きます。
-3. `index.html` の `<script src="js/sample-data.js"></script>` の行を削除します。
+3. `index.html` の末尾近くにある `"js/sample-data.js",` の行を削除します。
+   更新で置き直すときは、`index.html` の `APP_VERSION`（版番号）を変えます（[管理者ガイド](docs/管理者ガイド.md)の8章）。
 4. `img/floor/` の見取り図を自分の職場のものに替え、`js/config.js` の `FLOORS` で席の位置を設定します。
 
 詳しい手順・権限の設定・`.html` が開けない場合の対応は、[管理者ガイド](docs/管理者ガイド.md)を参照してください。

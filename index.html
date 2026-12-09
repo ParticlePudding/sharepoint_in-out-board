@@ -4,7 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>フロアマップ座席表</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* ===================== アプリの版番号 =====================
+     * ファイルを更新して SharePoint に置き直したら、この値を変えてください（日付などでよい）。
+     * ・css・js はこの値を付けて読み込むので（例: js/app.js?v=2026-12-09）、
+     *   値が変わると、利用者のブラウザは古いキャッシュを使わず新しいファイルを取りに行きます。
+     * ・開いたままの画面は、この値の変化に気付くと「新しい版があります」を表示します
+     *   （サイネージは自動で再読み込み）。
+     * 半角の英数字と記号（- . _）で書き、" で囲んでください。 */
+    const APP_VERSION = "2026-12-09";
+
+    document.write('<link rel="stylesheet" href="css/styles.css?v=' + encodeURIComponent(APP_VERSION) + '">');
+  </script>
   <!-- アプリのアイコン（ブラウザのタブ・スマホのホーム画面）。同じフォルダに置くだけで外部への通信はありません -->
   <link rel="icon" href="img/icon/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="img/icon/favicon-32.png" sizes="32x32" type="image/png">
@@ -516,22 +527,33 @@
     </div>
   </div>
 
-  <!-- 設定・通信・各画面モジュール・全体制御の順に読み込み -->
-  <script src="js/config.js"></script>
-  <script src="js/icons.js"></script>
-  <!-- 【開発用】テストデータ。本番(SharePoint)配置時は次の1行を削除してください -->
-  <script src="js/sample-data.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/save-queue.js"></script>
-  <script src="js/view-map.js"></script>
-  <script src="js/view-list.js"></script>
-  <script src="js/view-stats.js"></script>
-  <script src="js/calendar-picker.js"></script>
-  <script src="js/clock-picker.js"></script>
-  <script src="js/modal-status.js"></script>
-  <script src="js/modal-settings.js"></script>
-  <script src="js/me.js"></script>
-  <script src="js/seat-assign.js"></script>
-  <script src="js/app.js"></script>
+  <!-- 新しい版があることのお知らせ（app.js の checkAppVersion） -->
+  <div id="updateBanner" class="update-banner" role="status" hidden>
+    <span>新しい版があります。</span>
+    <button type="button" id="updateReloadBtn" class="btn-primary">再読み込み</button>
+  </div>
+
+  <script>
+    // 設定・通信・各画面モジュール・全体制御の順に、版番号（APP_VERSION）を付けて読み込む
+    [
+      "js/config.js",
+      "js/icons.js",
+      "js/sample-data.js", // 【開発用】テストデータ。本番(SharePoint)配置時はこの1行を削除してください
+      "js/api.js",
+      "js/save-queue.js",
+      "js/view-map.js",
+      "js/view-list.js",
+      "js/view-stats.js",
+      "js/calendar-picker.js",
+      "js/clock-picker.js",
+      "js/modal-status.js",
+      "js/modal-settings.js",
+      "js/me.js",
+      "js/seat-assign.js",
+      "js/app.js"
+    ].forEach(function (src) {
+      document.write('<script src="' + src + '?v=' + encodeURIComponent(APP_VERSION) + '"><\/script>');
+    });
+  </script>
 </body>
 </html>
